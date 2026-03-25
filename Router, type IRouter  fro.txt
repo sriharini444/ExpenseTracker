@@ -1,0 +1,41 @@
+import { Router, type IRouter } from "express";
+import { db, transactionsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+
+const router: IRouter = Router();
+
+function requireAuth(req: any, res: any, next: any) {
+  const user = (req.session as any).user;
+  if (!user) { res.status(401).json({ error: "Not authenticated" }); return; }
+  next();
+}
+
+// GET /api/transactions/summary
+router.get("/summary", requireAuth, async (_req, res) => {
+  const rows = await db.select().from(transactionsTable);
+  const income = rows.filter(r => r.type === "Income").reduce((a, r) => a + r.amount, 0);
+  const expense = rows.filter(r => r.type === "Expense").reduce((a, r) => a + r.amount, 0);
+  res.json({ income, expense, balance: income - expense });
+});
+
+// GET /api/transactions
+router.get("/", requireAuth, async (_req, res) => {
+  const rows = await db.select().from(transactionsTable).orderBy(transactionsTable.id);
+  res.json(rows);
+});
+
+// POST /api/transactions
+router.post("/", requireAuth, async (req, res) => {
+  const { type, title, amount, date } = req.body;
+  const [created] = await db.insert(transactionsTable).values({ type, title, amount, date }).returning();
+  res.status(201).json(created);
+});
+
+// DELETE /api/transactions/:id
+router.delete("/:id", requireAuth, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  await db.delete(transactionsTable).where(eq(transactionsTable.id, id));
+  res.json({ message: "Transaction deleted" });
+});
+
+export default router;

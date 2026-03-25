@@ -1,0 +1,76 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { motion } from "framer-motion";
+import { Loader2, Wallet, AlertCircle } from "lucide-react";
+import { useLogin } from "@workspace/api-client-react";
+import { cn } from "@/lib/utils";
+
+const schema = z.object({
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export function Login() {
+  const [, setLocation] = useLocation();
+  const [authError, setAuthError] = useState<string | null>(null);
+  const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(schema) });
+
+  const { mutate: login, isPending } = useLogin({
+    mutation: {
+      onSuccess: (data) => { if (data.authenticated) setLocation("/home"); },
+      onError: (err: any) => setAuthError(err?.error || "Invalid username or password"),
+    }
+  });
+
+  return (
+    <div className="min-h-screen w-full flex bg-white">
+      <div className="w-full lg:w-[480px] flex flex-col justify-center px-8 sm:px-16 lg:px-20">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm mx-auto">
+          {/* Logo */}
+          <div className="flex items-center gap-3 mb-10">
+            <div className="h-12 w-12 flex items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/80">
+              <Wallet className="h-6 w-6 text-white" />
+            </div>
+            <span className="text-2xl font-bold">ExpenseTracker</span>
+          </div>
+          <h1 className="text-3xl font-bold mb-2">Welcome back</h1>
+          <p className="text-muted-foreground mb-8">Enter your credentials to access your dashboard.</p>
+
+          <form onSubmit={handleSubmit((data) => { setAuthError(null); login({ data }); })} className="space-y-5">
+            {authError && (
+              <div className="flex items-center gap-2 p-4 rounded-xl bg-rose-50 text-rose-600 text-sm border border-rose-100">
+                <AlertCircle className="h-4 w-4" /> {authError}
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <label className="text-sm font-semibold">Username</label>
+              <input {...register("username")} placeholder="Enter username (admin)"
+                className={cn("w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-border/50 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all",
+                  errors.username && "border-rose-500")} />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-semibold">Password</label>
+              <input {...register("password")} type="password" placeholder="Enter password (1234)"
+                className={cn("w-full px-4 py-3.5 rounded-xl bg-slate-50 border border-border/50 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all",
+                  errors.password && "border-rose-500")} />
+            </div>
+            <button type="submit" disabled={isPending}
+              className="w-full flex items-center justify-center gap-2 py-4 rounded-xl font-semibold bg-gradient-to-r from-primary to-primary/90 text-primary-foreground shadow-lg hover:-translate-y-0.5 transition-all disabled:opacity-50">
+              {isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Sign In to Dashboard"}
+            </button>
+          </form>
+          <p className="mt-8 text-center text-sm text-muted-foreground">
+            Hint: Use <strong>admin</strong> / <strong>1234</strong>
+          </p>
+        </motion.div>
+      </div>
+      {/* Right decorative panel with AI-generated background image */}
+      <div className="hidden lg:block flex-1 relative overflow-hidden">
+        <img src={`${import.meta.env.BASE_URL}images/login-bg.png`} alt="" className="absolute inset-0 w-full h-full object-cover" />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,37 @@
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
+import { formatCurrency } from "@/lib/utils";
+
+export function ExpenseChart({ summary, isLoading }: { summary: any; isLoading: boolean }) {
+  if (isLoading) return <div className="bg-white rounded-2xl p-6 border border-border/50 h-80 animate-pulse" />;
+
+  const data = [
+    { name: "Income", value: summary?.income || 0, color: "hsl(142,71%,45%)" },
+    { name: "Expense", value: summary?.expense || 0, color: "hsl(348,83%,47%)" },
+  ];
+  const hasData = (summary?.income || 0) > 0 || (summary?.expense || 0) > 0;
+
+  return (
+    <div className="bg-white rounded-2xl p-6 border border-border/50 shadow-sm">
+      <h3 className="text-xl font-bold mb-1">Cash Flow Overview</h3>
+      <p className="text-sm text-muted-foreground mb-4">Visual breakdown of your finances.</p>
+      <div className="h-64">
+        {!hasData ? (
+          <div className="h-full flex items-center justify-center text-muted-foreground">
+            <p>No data yet — add a transaction</p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={data} cx="50%" cy="50%" innerRadius={70} outerRadius={100} paddingAngle={5} dataKey="value" stroke="none">
+                {data.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+              </Pie>
+              <Tooltip formatter={(v: number) => formatCurrency(v)}
+                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.1)' }} />
+              <Legend verticalAlign="bottom" height={36} iconType="circle" />
+            </PieChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,42 @@
+import { useEffect } from "react";
+import { useLocation } from "wouter";
+import { Loader2 } from "lucide-react";
+import { useGetMe, useGetSummary } from "@workspace/api-client-react";
+import { Navbar } from "@/components/layout/Navbar";
+import { SummaryCards } from "@/components/dashboard/SummaryCards";
+import { TransactionForm } from "@/components/dashboard/TransactionForm";
+import { ExpenseChart } from "@/components/dashboard/ExpenseChart";
+import { TransactionTable } from "@/components/dashboard/TransactionTable";
+
+export function Dashboard() {
+  const [, setLocation] = useLocation();
+  const { data: user, error, isLoading } = useGetMe({ query: { retry: false } });
+  const { data: summary, isLoading: summaryLoading } = useGetSummary({ query: { enabled: !!user?.authenticated } });
+
+  useEffect(() => { if (error) setLocation("/"); }, [error]);
+
+  if (isLoading || !user?.authenticated) return (
+    <div className="min-h-screen flex items-center justify-center">
+      <Loader2 className="h-10 w-10 animate-spin text-primary" />
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background pb-24">
+      <Navbar />
+      <main className="max-w-7xl mx-auto px-4 sm:px-8 py-8 space-y-8">
+        <h1 className="text-3xl font-bold">Overview</h1>
+        <SummaryCards summary={summary} isLoading={summaryLoading} />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-4 space-y-8">
+            <TransactionForm />
+            <ExpenseChart summary={summary} isLoading={summaryLoading} />
+          </div>
+          <div className="lg:col-span-8">
+            <TransactionTable />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
